@@ -1,3 +1,5 @@
+require("dotenv").config();
+
 const express = require("express");
 const axios = require("axios");
 const cors = require("cors");
@@ -6,14 +8,14 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-const PORT = process.env.PORT || 3000;
+const PORT = 5000;
 
-// IPROG API (set later in Render)
-const IPROG_API_KEY = process.env.IPROG_API_KEY;
+// 🔐 IPROG credentials (from .env)
+const IPROG_API_TOKEN = process.env.IPROG_API_TOKEN;
 const RECEIVER = process.env.RECEIVER_NUMBER;
 
 app.get("/", (req, res) => {
-  res.send("✅ V-ALERT SMS Server is Running");
+  res.send("✅ V-ALERT SMS Server Running");
 });
 
 app.post("/send-sms", async (req, res) => {
@@ -24,26 +26,32 @@ app.post("/send-sms", async (req, res) => {
       return res.status(400).json({ error: "Missing data" });
     }
 
-    const message = `
-🚨 V-ALERT EMERGENCY
+    const message = `🚨 V-ALERT EMERGENCY
 Type: ${type.toUpperCase()}
 Location: https://maps.google.com/?q=${latitude},${longitude}
-Time: ${new Date().toLocaleString()}
-`;
+Time: ${new Date().toLocaleString()}`;
 
-    await axios.post("https://api.iprogtech.com/v1/sms/send", {
-      api_key: IPROG_API_KEY,
-      number: RECEIVER,
-      message
-    });
+    // ✅ CORRECT IPROG API CALL
+    const response = await axios.post(
+      "https://www.iprogsms.com/api/v1/sms_messages",
+      null,
+      {
+        params: {
+          api_token: IPROG_API_TOKEN,
+          phone_number: RECEIVER,
+          message: message,
+        },
+      }
+    );
 
+    console.log("IPROG RESPONSE:", response.data);
     res.json({ success: true });
-  } catch (err) {
-    console.error(err.message);
-    res.status(500).json({ error: "SMS failed" });
+  } catch (error) {
+    console.error("SMS Error:", error.response?.data || error.message);
+    res.status(500).json({ error: "Failed to send SMS" });
   }
 });
 
 app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+  console.log(`🚀 SMS server running on port ${PORT}`);
 });
